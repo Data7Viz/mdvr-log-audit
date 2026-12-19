@@ -181,8 +181,50 @@
 
 ```
 
+## Смотрим содержимое модуля видеозаписи - здесь часть ллогов
 
+```log 
 
+20261214170000.txt:[2026-12-14 17:00:03-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5592] chn = 2 close
+20261214170000.txt:[2026-12-14 17:00:03-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5688] chn = 2, recfilename = rec/b1/fly00230.ifv----
+20261214170000.txt:[2026-12-14 17:00:03-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5592] chn = 3 close
+20261214170000.txt:[2026-12-14 17:00:04-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5688] chn = 3, recfilename = rec/b1/fly00229.ifv----
+20261214170000.txt:[2026-12-14 17:00:06-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5592] chn = 1 close
+20261214170000.txt:[2026-12-14 17:00:06-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5688] chn = 1, recfilename = rec/b1/fly00022.ifv----
+20261214190000.txt:[2026-12-14 19:00:05-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5688] chn = 1, recfilename = rec/b1/fly00227.ifv----
+20261214190000.txt:[2026-12-14 19:00:06-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5592] chn = 3 close
+20261214190000.txt:[2026-12-14 19:00:06-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5688] chn = 3, recfilename = rec/b1/fly00012.ifv----
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:EnableReasonToStopRec-6750] type = 3, reason = 0x80, bWait = 1
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:StopIPCFrameRec-4911] ipcChn = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:StopIPCFrameRec-4902] ipcChn = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7057] type = 0, chn = 2, pRecChn->recType = 8, recType = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7061] type = 0, chn = 2, pRecChn->eLastState = 2, eState = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn3 stop,close file
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7057] type = 0, chn = 0, pRecChn->recType = 8, recType = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7061] type = 0, chn = 0, pRecChn->eLastState = 2, eState = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7057] type = 0, chn = 1, pRecChn->recType = 8, recType = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7061] type = 0, chn = 1, pRecChn->eLastState = 2, eState = 0
+20261214190000.txt:[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:updateRecChnStatus-7057] type = 0, chn = 3, pRecChn->recType = 8, recType = 0
+
+```
+- **treamcollectmgr.c** выборка событий по данному модулю, отвечает за работу камер и запись видеоархива на накопитель. Здесь виден полный цикл работы подсистемы: от открытия видеофайлов `rec/b1/fly00230.ifv` до штатного закрытия `close` и принудительной остановкм виидеозаписи по тригеру `EnableReasonToStopRec-6750`. 
+
+## Смотрим содержимое одной из функций модуля видеозаписи
+
+```log
+
+[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn3 stop,close file
+[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn1 stop,close file
+[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn2 stop,close file
+[2026-12-14 19:37:07-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn4 stop,close file
+[2026-12-14 19:37:00-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn3 stop,close file
+[2026-12-14 19:37:00-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn4 stop,close file
+[2026-12-14 19:37:00-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn1 stop,close file
+[2026-12-14 19:37:00-INF: ../source/streamcollectmgr.c:RecMgr_RecFxn-5452] chn2 stop,close file
+
+```
+- **chn** номер камеры.
+- **stop,close file** регистратор остановил запись видеопотока с камеры и закрыл текущий видеофайл на накопителе.
 
 
 

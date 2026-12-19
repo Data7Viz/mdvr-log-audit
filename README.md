@@ -5,12 +5,12 @@
 - Пример входного архива: `10024_20261216013821LOG.tar.gz` 
 - Пример задачи (task): нет пинга и видео записи. 
 
-### Среда разработки 
+## Среда разработки 
 
 - **ОС** Linux / Termux
 - **Инструменты** Глобальная и локальная нейросеть, grep, bash, awk, PostgreSQL .......
 
-### Итак:
+## Итак:
 
 - Выгрузка журнала событий с видеорегистратора на USB-накопитель.
 - Распаковка логов в рабочую среду Linux.
@@ -21,7 +21,7 @@
 
 ```
 
-### Смотрим что под капотом `less 20261214170000.txt`
+## Смотрим что под капотом `less 20261214170000.txt`
 
 Для примера скопировал 5 строк. По факту там десятки тысяч строк. Поле данных обезличил.
 
@@ -43,7 +43,7 @@
 - **+**
 - **data:** данные, поле данных. 
 
-### Все функции, которые оставили в логах хотя бы одну запись. Активность прошивок модулей и функций.
+## Все функции, которые оставили в логах хотя бы одну запись. Активность прошивок модулей и функций.
 
 ```log
 
@@ -100,6 +100,86 @@
 - **JT_Gps_Packet:** функция
 - **-1953:** номер строки прошвки
 
+## Пять главных модулей 
+Функций множество. Из тех которые логировались все знать и не нужно. Для боротового оборудования есть свой сегмент **5 основных**. 
+
+1. Связь (сетевой обмен с сервером)
+
+- **jtprotocol.c** и парный ему **jtparse.c** — отвечает за протокол мониторинга JT/T 808: открытие сетевых сокетов, авторизацию на сервере, отправку пакетов и разбор входящих команд.
+• (Дополнительно: **tlnetservice.c** — фоновые сетевые службы и выгрузка файлов по FTP).
+
+2. Модем и SIM-карта
+
+- **g3.c** — главный драйвер управления 3G/4G-модемом: проверяет готовность и тип SIM-карты, регистрацию в сети оператора, уровень сигнала (CSQ), отправляет AT-команды и перезапускает беспроводное соединение при обрывах.
+
+3. Навигация (GPS / ГЛОНАСС)
+
+- **jtgps.c** — модуль спутникового позиционирования: получает координаты от приемника, упаковывает их в телематические пакеты и сохраняет в буферный файл («чёрный ящик»), если пропадает интернет.
+
+4. Видео (камеры и запись)
+
+- **streamcollectmgr.c** — менеджер сбора и записи видеопотоков: управляет каналами камер, следит за их статусом, выполняет ежечасную нарезку файлов .ifv и останавливает запись по внешним событиям.
+
+5. Питание и диски (накопители)
+
+- **middle_tier.c** связующий системный модуль (из вашего списка), который отвечает за аппаратную часть, включая функцию контроля питания (PowerCtrl).
+• Диски / SD-карты — в присланном фрагменте лога отдельный модуль дисков не «шумел» (так как сбоев записи не было), но в прошивках этой серии за работу с накопителями, форматирование и циклическую перезапись обычно отвечают модули diskmgr.c, hddmgr.c или storagemgr.c.
+
+### Разложим по полочкам
+
+```log
+
+       === МОБИЛЬНАЯ СВЯЗЬ И СЕТЬ ===
+  13749 ../source/g3.c:ReadDataFromModule-526]
+  11602 ../source/jtparse.c:JT_ParseCmd-381]
+   6897 ../source/g3.c:SendCmdToModule-332]
+   5731 ../source/g3.c:CheckNetStatus-4414]
+    728 ../source/g3.c:ReadSMS-2730]
+    236 ../source/tlnetservice.c:FtpMgrSvr_LoginFxn-5192]
+    198 ../source/g3.c:IsRegister-1916]
+    195 ../source/g3.c:get_csq-1085]
+     23 ../source/tlnetservice.c:TLNetService_LoginThread-3536]
+     22 ../source/tlnetservice.c:TLNetService_LoginThread-3568]
+      6 ../source/g3.c:Wireless_StopConnect-2553]
+      3 ../source/g3.c:SIMReady-873]
+      3 ../source/g3.c:GetSIMType-939]
+      3 ../source/g3.c:GetSIMType-926]
+      3 ../source/g3.c:CheckNetStatus-4306]
+      3 ../source/g3.c:CheckNetStatus-4072]
+
+         === GPS / НАВИГАЦИЯ ===
+  35008 ../source/jtgps.c:JT_Gps_Packet-1953]
+    430 ../source/jtgps.c:JT_Gps_Packet-1586]
+     40 ../source/jtgps.c:JT_UploadFromBufferFile-1344]
+
+            === ВИДЕОЗАПИСЬ ===
+     24 ../source/streamcollectmgr.c:RecMgr_RecFxn-5688]
+     16 ../source/streamcollectmgr.c:updateRecChnStatus-7061]
+     16 ../source/streamcollectmgr.c:updateRecChnStatus-7057]
+     16 ../source/streamcollectmgr.c:RecMgr_RecFxn-5592]
+      8 ../source/streamcollectmgr.c:RecMgr_RecFxn-5452]
+      2 ../source/streamcollectmgr.c:StopIPCFrameRec-4911]
+      2 ../source/streamcollectmgr.c:StopIPCFrameRec-4902]
+      2 ../source/streamcollectmgr.c:EnableReasonToStopRec-6750]
+      2 ../source/streamcollectmgr.c:DisableStopReasonToRec-6809]
+
+       === ПИТАНИЕ, ТРЕВОГИ, ИНТЕРФЕЙС ===
+  11669 ../source/jtprotocal.c:JT_SendEx-908]
+   6984 ../source/jtprotocal.c:JT_InitSocket-2355]
+   5800 ../source/AlarmUploadRecord.c:NewRecordUploadFxn-983]
+     45 ../source/3511gui.c:net_state_display_fxn-2353]
+     38 ../source/3511gui.c:net_state_display_fxn-2583]
+      6 ../source/middle_tier.c:PowerCtrl-42]
+      3 ../source/jtprotocal.c:JT_SendEx-910]
+      3 ../source/jtprotocal.c:JT_InitSocket-2510]
+      3 ../source/jtprotocal.c:JT_InitSocket-2476]
+      3 ../source/jtprotocal.c:JT_InitSocket-2387]
+      3 ../source/jtprotocal.c:JT_GetAuthkeySocket-1882]
+      3 ../source/jtprotocal.c:JT_Authkey-1720]
+      3 ../source/3511gui.c:net_state_display_fxn-2215]
+      3 ../source/3511gui.c:net_state_display_fxn-2202]
+
+```
 
 
 

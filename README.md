@@ -378,6 +378,7 @@ lr-x------    1 root     root            64 Mar  9 20:44 136 -> /var/rec/b1/fly0
 
 </details>
 
+<details>
 <summary>SD-карта (b1/LOG)</summary>
 <img width="1436" height="102" alt="Снимок экрана от 2026-12-23 15-02-11" src="https://github.com/user-attachments/assets/f72082f6-755a-4be6-a1dd-57753d26a033" />
 

@@ -482,6 +482,7 @@ neur@tecno:~/log-vr-paz/b1/LOG$ ls
 <details>
 <summary>Аналитика логов в SD</summary>
 Здесь запись только за последние 15 часов работы. 
+<img width="1700" height="922" alt="Снимок экрана от 2026-12-24 19-53-41" src="https://github.com/user-attachments/assets/17a098cd-6e9e-4121-8573-d734007fbc3d" />
 
 </details>
 

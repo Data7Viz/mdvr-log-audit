@@ -434,7 +434,31 @@ neur@tecno:~/log-vr-paz/b1/LOG$ vridx index.bin
 
 </details> 
 
+---
+---
 
+# Запись от: 24.12.26
+Начну с итогов аналитики **память:**
+- **flash -** системные записи, физический уровень, состояние системы и железа `аварии системы`. Состояние регистратора. `umount_fail1.txt` <- здесь логи с оперативной памяти. 
+Файлы:
+```log 
+
+neur@tecno:~/log-vr-paz/mnt/flash$ ls
+ADMgr.db  AppExit.log  BusCfg.ini  flashlog.db  jtauthkeyMain  license.db  pctstep.dat  StoDevErr.log  system.db  umount_fail1.txt  UserCfg.ini
+
+```
+- **SD -** прикладной уровень и работа модулей. Ход работы в рейсе `связь, питание, камеры`
+Файлы:
+```log
+
+neur@tecno:~/log-vr-paz/b1/LOG$ ls
+20261219130000.txt  20261219160000.txt  20261219190000.txt  20261219220000.txt  20261220010000.txt  eLastState  recType
+20261219140000.txt  20261219170000.txt  20261219200000.txt  20261219230000.txt  20261220020000.txt  frameid
+20261219150000.txt  20261219180000.txt  20261219210000.txt  20261220000000.txt  20261220030000.txt  index.bin
+
+```
+
+             
 
 
 

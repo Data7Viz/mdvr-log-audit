@@ -535,6 +535,9 @@ neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
 
 </details> 
 
+---
+---
+
 ## Запись от: 25.12.26
 
 <details>

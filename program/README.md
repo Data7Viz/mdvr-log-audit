@@ -333,7 +333,56 @@ neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
   Последняя запись        : 2031-03-29 05:32:18 UTC
 
 === 3. КРЭШИ ПРОШИВКИ (AppExit.log) ===
-  Ошибки памяти (SIGSEGV / signal 11) : 3
+  Ошибки па#include <cstdio>
+#include <cstring>
+#include <cstdint>
+#include <ctime>
+
+#pragma pack(push, 1)
+struct FlashEvent {
+    uint32_t timestamp;
+    uint32_t event_code;
+};
+#pragma pack(pop)
+
+// 1. Чтение "шильды" (jtauthkeyMain)
+void parse_passport(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf("[!] Файл %s не найден\n", path); return; }
+
+    unsigned char buf[512] = {0};
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+
+    // Ищем печатаемые ASCII-строки длиннее 5 символов
+    printf("=== 1. ПАСПОРТ УСТРОЙСТВА (%s) ===\n", path);
+    char str[128];
+    int len = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (buf[i] >= 32 && buf[i] <= 126) {
+            if (len < 127) str[len++] = (char)buf[i];
+        } else {
+            if (len >= 5) {
+                str[len] = '\0';
+                printf("  -> %s\n", str);
+            }
+            len = 0;
+        }
+    }
+}
+
+// 2. Разбор бинарного журнала питания (flashlog.db)
+void parse_flashlog(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf("[!] Файл %s не найден\n", path); return; }
+
+    FlashEvent ev;
+    int total = 0, cold_boots = 0;
+    char first_date[32] = "-", last_date[32] = "-";
+    char buf[32];
+
+    while (fread(&ev, sizeof(FlashEvent), 1, f) == 1) {
+        time_t t = (time_t)ev.timestamp;мяти (SIGSEGV / signal 11) : 3
   Ошибки шины   (SIGBUS  / signal 7)  : 0
   Дата последнего падения             : 2023-05-22_15:23:47
 
@@ -347,7 +396,63 @@ neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
 
 </details> 
 
+## Код: парсим перед выгрузкой на локальный сервер баз данных (export_csv.cpp) 
 
+```text
+
+#include <cstdio>
+#include <cstring>
+#include <cstdint>
+#include <ctime>
+
+#pragma pack(push, 1)
+struct FlashEvent {
+    uint32_t timestamp;
+    uint32_t event_code;
+};
+#pragma pack(pop)
+
+// 1. Чтение "шильды" (jtauthkeyMain)
+void parse_passport(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf("[!] Файл %s не найден\n", path); return; }
+
+    unsigned char buf[512] = {0};
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+
+    // Ищем печатаемые ASCII-строки длиннее 5 символов
+    printf("=== 1. ПАСПОРТ УСТРОЙСТВА (%s) ===\n", path);
+    char str[128];
+    int len = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (buf[i] >= 32 && buf[i] <= 126) {
+            if (len < 127) str[len++] = (char)buf[i];
+        } else {
+            if (len >= 5) {
+                str[len] = '\0';
+                printf("  -> %s\n", str);
+            }
+            len = 0;
+        }
+    }
+}
+
+// 2. Разбор бинарного журнала питания (flashlog.db)
+void parse_flashlog(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf("[!] Файл %s не найден\n", path); return; }
+
+    FlashEvent ev;
+    int total = 0, cold_boots = 0;
+    char first_date[32] = "-", last_date[32] = "-";
+    char buf[32];
+
+    while (fread(&ev, sizeof(FlashEvent), 1, f) == 1) {
+        time_t t = (time_t)ev.timestamp;
+
+```
+</details> 
 
 
 

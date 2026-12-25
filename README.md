@@ -570,7 +570,7 @@ neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
 
 [Локальный ИИ и SQL перейти в репо](https://github.com/Data7Viz/can-tachograph-audit)  
 
-- **Краткий итог на 25.12.26**
+- **Это был краткий итог на 25.12.26**
 
 ## Дальнейшее моё развитие
 

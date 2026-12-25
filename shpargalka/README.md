@@ -88,6 +88,34 @@ LC_ALL=C sed -E 's/[0-9]+/#/g' файл | cut -c1-50 | LC_ALL=C sort | uniq -c |
 <details>
 <summary>Open</summary>
 
+### Смотрим содержимое функции
+
+```text
+
+grep -h "NewRecordUploadFxn-983" *.txt
+
+```
+
+```text
+
+grep -h "имя функции" *.txt
+
+```
+### Смотрим содержимое модуля
+
+```text
+
+grep -E "streamcollectmgr\.c" *.txt
+
+```
+
+```text
+
+grep -E "имя модуля" *.txt
+
+```
+
+
 | Блок | Модуль и функция | Кол-во | Назначение |
 | :--- | :--- | :---: | :--- |
 | **Сеть** | `g3.c:ReadDataFromModule-526]` | 60492 | Чтение сырых данных и ответов от 4G-модема |

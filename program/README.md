@@ -1,4 +1,4 @@
-## Код программы общая карта лога в SD
+## Код программы общая карта лога в SD (map_sd.cpp)
 
 <details>
 <summary>Open</summary>
@@ -155,3 +155,216 @@ int main(int argc, char* argv[]) {
 <img width="1700" height="922" alt="Снимок экрана от 2026-12-24 19-53-41" src="https://github.com/user-attachments/assets/0ff3f560-5063-45ac-aed5-92146e621cc3" />
 
 </details> 
+
+## Код программы общая карта лога в FLASH (map_flash.cpp)
+
+<details>
+<summary>Open</summary>
+
+```text
+
+#include <cstdio>
+#include <cstring>
+#include <cstdint>
+#include <ctime>
+
+// ANSI-цвета для терминала
+#define C_RESET  "\033[0m"
+#define C_RED    "\033[1;31m"
+#define C_GREEN  "\033[1;32m"
+#define C_YELLOW "\033[1;33m"
+#define C_CYAN   "\033[1;36m"
+
+#pragma pack(push, 1)
+struct FlashEvent {
+    uint32_t timestamp;
+    uint32_t event_code;
+};
+#pragma pack(pop)
+
+// 1. Чтение "шильды" (jtauthkeyMain)
+void parse_passport(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf(C_RED "[!] Файл %s не найден\n" C_RESET, path); return; }
+
+    unsigned char buf[512] = {0};
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+
+    printf(C_CYAN "=== 1. ПАСПОРТ УСТРОЙСТВА (%s) ===\n" C_RESET, path);
+    char str[128];
+    int len = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (buf[i] >= 32 && buf[i] <= 126) {
+            if (len < 127) str[len++] = (char)buf[i];
+        } else {
+            if (len >= 5) {
+                str[len] = '\0';
+                printf("  -> " C_GREEN "%s" C_RESET "\n", str);
+            }
+            len = 0;
+        }
+    }
+}
+
+// 2. Разбор бинарного журнала питания (flashlog.db)
+void parse_flashlog(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) { printf(C_RED "[!] Файл %s не найден\n" C_RESET, path); return; }
+
+    FlashEvent ev;
+    int total = 0, cold_boots = 0;
+    uint32_t min_ts = 0xFFFFFFFF, max_ts = 0;
+    char first_date[32] = "-", last_date[32] = "-";
+    char buf[32];
+
+    while (fread(&ev, sizeof(FlashEvent), 1, f) == 1) {
+        time_t t = (time_t)ev.timestamp;
+        struct tm* ptm = gmtime(&t);
+        if (!ptm) continue;
+
+        int year = ptm->tm_year + 1900;
+        strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", ptm);
+
+        if (year == 2008) {
+            cold_boots++;
+        } else if (year >= 2020 && year <= 2035) {
+            if (ev.timestamp < min_ts) { min_ts = ev.timestamp; strcpy(first_date, buf); }
+            if (ev.timestamp > max_ts) { max_ts = ev.timestamp; strcpy(last_date, buf); }
+        }
+        total++;
+    }
+    fclose(f);
+
+    printf("\n" C_CYAN "=== 2. ЖУРНАЛ ПИТАНИЯ (%s) ===\n" C_RESET, path);
+    printf("  Всего записей событий   : " C_GREEN "%d" C_RESET "\n", total);
+    printf("  Холодных стартов (2008) : " C_YELLOW "%d" C_RESET " (полное обесточивание / сброс часов)\n", cold_boots);
+    printf("  Первая актуальная дата  : " C_GREEN "%s UTC" C_RESET "\n", first_date);
+    printf("  Последняя запись        : " C_GREEN "%s UTC" C_RESET "\n", last_date);
+}
+
+// 3. Разбор крэшей прошивки (AppExit.log)
+void parse_appexit(const char* path) {
+    FILE* f = fopen(path, "r");
+    if (!f) { printf(C_RED "[!] Файл %s не найден\n" C_RESET, path); return; }
+
+    char line[512];
+    int sig11 = 0, sig7 = 0;
+    char last_crash[64] = "нет";
+
+    while (fgets(line, sizeof(line), f)) {
+        if (strstr(line, "signal 11")) sig11++;
+        if (strstr(line, "signal 7"))  sig7++;
+        const char* d = strstr(line, "202");
+        if (d && strlen(d) >= 19) {
+            strncpy(last_crash, d, 19);
+            last_crash[19] = '\0';
+        }
+    }
+    fclose(f);
+
+    printf("\n" C_CYAN "=== 3. КРЭШИ ПРОШИВКИ (%s) ===\n" C_RESET, path);
+    printf("  Ошибки памяти (SIGSEGV / signal 11) : " C_RED "%d" C_RESET "\n", sig11);
+    printf("  Ошибки шины   (SIGBUS  / signal 7)  : " C_YELLOW "%d" C_RESET "\n", sig7);
+    printf("  Дата последнего падения             : " C_YELLOW "%s" C_RESET "\n", last_crash);
+}
+
+// 4. Разбор ошибок накопителя и размонтирования (StoDevErr.log + umount_fail1.txt)
+void parse_storage(const char* err_path, const char* umount_path) {
+    printf("\n" C_CYAN "=== 4. ЗДОРОВЬЕ НАКОПИТЕЛЕЙ (%s / %s) ===\n" C_RESET, err_path, umount_path);
+
+    FILE* f = fopen(err_path, "r");
+    if (f) {
+        char line[512], last_err[64] = "нет";
+        int io_err = 0;
+        while (fgets(line, sizeof(line), f)) {
+            if (strstr(line, "errno = 5")) io_err++;
+            const char* d = strstr(line, "202");
+            if (d && strlen(d) >= 19) {
+                strncpy(last_err, d, 19);
+                last_err[19] = '\0';
+            }
+        }
+        fclose(f);
+        printf("  Физические ошибки диска (errno = 5) : " C_RED "%d" C_RESET "\n", io_err);
+        printf("  Дата последней ошибки SD-карты      : " C_YELLOW "%s" C_RESET "\n", last_err);
+    }
+
+    FILE* fu = fopen(umount_path, "r");
+    if (fu) {
+        char line[512];
+        printf("  Блокировки размонтирования (%s):\n", umount_path);
+        while (fgets(line, sizeof(line), fu)) {
+            if (strstr(line, "/var/rec/")) {
+                line[strcspn(line, "\r\n")] = '\0';
+                printf("    -> " C_YELLOW "%s" C_RESET "\n", line);
+            }
+        }
+        fclose(fu);
+    }
+}
+
+int main() {
+    parse_passport("jtauthkeyMain");
+    parse_flashlog("flashlog.db");
+    parse_appexit("AppExit.log");
+    parse_storage("StoDevErr.log", "umount_fail1.txt");
+    return 0;
+}
+
+``` 
+
+### Пример работы 
+
+```text
+
+
+neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
+=== 1. ПАСПОРТ УСТРОЙСТВА (jtauthkeyMain) ===
+  -> 0000000000000
+  -> 000000.000000
+  -> 000000 MD-00000
+  -> 00000
+
+=== 2. ЖУРНАЛ ПИТАНИЯ (flashlog.db) ===
+  Всего записей событий   : 251
+  Холодных стартов (2008) : 86 (полное обесточивание / сброс часов)
+  Первая актуальная дата  : 2026-11-21 23:34:50 UTC
+  Последняя запись        : 2031-03-29 05:32:18 UTC
+
+=== 3. КРЭШИ ПРОШИВКИ (AppExit.log) ===
+  Ошибки памяти (SIGSEGV / signal 11) : 3
+  Ошибки шины   (SIGBUS  / signal 7)  : 0
+  Дата последнего падения             : 2023-05-22_15:23:47
+
+=== 4. ЗДОРОВЬЕ НАКОПИТЕЛЕЙ (StoDevErr.log / umount_fail1.txt) ===
+  Физические ошибки диска (errno = 5) : 6
+  Дата последней ошибки SD-карты      : 2026-12-05_10:01:58
+  Блокировки размонтирования (umount_fail1.txt):
+    -> lr-x------    1 root     root            64 Mar  9 20:44 136 -> /var/rec/b1/fly00022.ifv
+
+```
+
+</details> 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -316,6 +316,9 @@ int main() {
 
 ### Пример работы 
 
+<details>
+<summary>Open</summary>
+
 ```text
 
 

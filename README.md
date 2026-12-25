@@ -560,6 +560,7 @@ neur@tecno:~/log-vr-paz/mnt/flash$ ./radar_flash
 
 <details>
 <summary>Смотрим общую карту базы данных</summary>
+<img width="1700" height="922" alt="Снимок экрана от 2026-12-24 19-53-41" src="https://github.com/user-attachments/assets/8b701290-4b00-43d1-8f1f-5ca8c1ac451e" />
 
 </details>
 

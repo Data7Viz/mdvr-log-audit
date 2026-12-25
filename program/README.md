@@ -152,5 +152,6 @@ int main(int argc, char* argv[]) {
 ```
 
 ### Пример работы
+<img width="1700" height="922" alt="Снимок экрана от 2026-12-24 19-53-41" src="https://github.com/user-attachments/assets/0ff3f560-5063-45ac-aed5-92146e621cc3" />
 
 </details> 
